@@ -1,14 +1,13 @@
 ﻿using UnityEngine;
-using System.Collections;
 
-public class Monster : MonoBehaviour {
+public class Monster : MonoBehaviour
+{
+    public GameObject m_moveTarget;
+    public float m_speed = 4f;
+    public int m_maxHP = 30;
+    const float m_reachDistance = 0.3f;
 
-	public GameObject m_moveTarget;
-	public float m_speed = 4f;
-	public int m_maxHP = 30;
-	const float m_reachDistance = 0.3f;
-
-	public int m_hp;
+    public int m_hp;
 
 
     void Start()
@@ -22,7 +21,8 @@ public class Monster : MonoBehaviour {
         return (m_moveTarget.transform.position - transform.position).normalized * m_speed;
     }
 
-    void Update () {
+    void Update()
+    {
         if (m_moveTarget == null)
             return;
 
