@@ -3,6 +3,7 @@ using UnityEngine;
 
 public class Spawner : MonoBehaviour
 {
+    private Monster _monstrPrefab;
     public float m_interval = 3f;
     public GameObject m_moveTarget;
     public FlyingShield m_flyingShieldPrefab;
@@ -12,8 +13,9 @@ public class Spawner : MonoBehaviour
     private MovementModeService _modeService;
 
     // Инициализация спавнера
-    public void Init(MovementModeService modeService, GameObject target, MonsterMovementSettings settings, GameObject tower,Transform[] _waypointsPositions)
+    public void Init(MovementModeService modeService, GameObject target, MonsterMovementSettings settings, GameObject tower,Transform[] _waypointsPositions, Monster monster)
     {
+        _monstrPrefab = monster;
         _modeService = modeService;
         m_moveTarget = target;
         m_movementSettings = settings;
@@ -34,17 +36,19 @@ public class Spawner : MonoBehaviour
     // Создаём одного монстра
     private void SpawnMonster()
     {
-        var newMonster = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-        var rb = newMonster.AddComponent<Rigidbody>();
-        rb.useGravity = false;
-        newMonster.transform.position = transform.position;
+        //var newMonster = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+        //var rb = newMonster.AddComponent<Rigidbody>();
+        //rb.useGravity = false;
+        //newMonster.transform.position = transform.position;
 
-        var monsterBeh = newMonster.AddComponent<Monster>();
-        monsterBeh.m_moveTarget = m_moveTarget;
+        Monster newMonster = Instantiate(_monstrPrefab, transform.position, Quaternion.identity);
+
+        //var monsterBeh = newMonster.AddComponent<Monster>();
+        newMonster.m_moveTarget = m_moveTarget;
 
         // Получаем движение через фабрику (с учётом текущего режима)
         var movement = _factory.CreateMovement();
-        monsterBeh.SetMovement(movement);
+        newMonster.SetMovement(movement);
 
         // Добавляем щит (если есть)
         if (m_flyingShieldPrefab != null)
