@@ -1,5 +1,6 @@
 ﻿public enum MovementMode
 {
     ConstantSpeed,
-    Accelerating
+    Accelerating,
+    Orbiting,
 }

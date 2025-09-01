@@ -19,5 +19,9 @@ public class InputService : MonoBehaviour
         {
             _modeService.SetMode(MovementMode.Accelerating);
         }
+        if (Input.GetKeyDown(KeyCode.D))
+        {
+            _modeService.SetMode(MovementMode.Orbiting);
+        }
     }
 }

@@ -10,4 +10,8 @@ public class MonsterMovementSettings : ScriptableObject
 
     [Header("Ускорение (для Accelerating режима)")]
     public float acceleration = 1f;
+
+    [Header("Орбитальное движение")]
+    public float orbitRadius = 3f;   
+    public float orbitSpeed = 2f;
 }

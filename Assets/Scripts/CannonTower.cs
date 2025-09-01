@@ -1,5 +1,5 @@
-﻿using UnityEngine;
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
+using UnityEngine;
 
 public class CannonTower : MonoBehaviour
 {
@@ -48,10 +48,17 @@ public class CannonTower : MonoBehaviour
 
     private void HandleModeSwitch()
     {
-        if (Input.GetKeyDown(KeyCode.Space) && m_modes != null && m_modes.Count > 0)
+        if (Input.GetKeyDown(KeyCode.Space))
         {
-            m_currentModeIndex = (m_currentModeIndex + 1) % m_modes.Count;
-            m_currentShootingMode = m_modes[m_currentModeIndex];
+            Debug.Log("Пробел");
+
+            if (m_modes != null && m_modes.Count > 0)
+            {
+                m_currentModeIndex = (m_currentModeIndex + 1) % m_modes.Count;
+                m_currentShootingMode = m_modes[m_currentModeIndex];
+
+            }
+
         }
     }
 
