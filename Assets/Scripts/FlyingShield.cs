@@ -11,15 +11,16 @@ public class FlyingShield : MonoBehaviour
 	public Vector3 offset = new Vector3(0, 1f, 0);
 	public ParticleSystem sparklesVfx;
 
-	private Transform parent;
-	private Vector3 axis;
-	private Vector3 initialDirection;
-	private float angle = 0f;
+	private Transform _parent;
+	private Vector3 _axis;
+	private Vector3 _initialDirection;
+	private float _angle = 0f;
 
 	private void Start()
 	{
-		parent = transform.parent;
-		if (parent == null)
+		_parent = transform.parent;
+
+		if (_parent == null)
 		{
 			Debug.LogError("FlyingShield: Родительский объект не назначен!");
 			enabled = false;
@@ -36,40 +37,45 @@ public class FlyingShield : MonoBehaviour
 
 		sparklesVfx.Stop();
 
-		axis = parent.TransformDirection(localAxis);
+		_axis = _parent.TransformDirection(localAxis);
 
-		Vector3 perpendicular = Vector3.Cross(axis, Vector3.up);
+		Vector3 perpendicular = Vector3.Cross(_axis, Vector3.up);
 		if (perpendicular.sqrMagnitude < 1e-6f)
 		{
-			perpendicular = Vector3.Cross(axis, Vector3.forward);
+			perpendicular = Vector3.Cross(_axis, Vector3.forward);
 		}
 		perpendicular.Normalize();
-		initialDirection = perpendicular;
+		_initialDirection = perpendicular;
 
-		transform.position = parent.position + offset + initialDirection * radius;
+		transform.position = _parent.position + offset + _initialDirection * radius;
 
 		UpdateRotation();
 	}
 
 	private void Update()
 	{
-		angle += angularSpeed * Time.deltaTime;
-		if (angle >= 360f)
+		_angle += angularSpeed * Time.deltaTime;
+		if (_angle >= 360f)
 		{
-			angle -= 360f;
+			_angle -= 360f;
 		}
 
-		Quaternion rotation = Quaternion.AngleAxis(angle, axis);
-		Vector3 currentDirection = rotation * initialDirection;
-		transform.position = parent.position + offset + currentDirection * radius;
+		Quaternion rotation = Quaternion.AngleAxis(_angle, _axis);
+		Vector3 currentDirection = rotation * _initialDirection;
+		transform.position = _parent.position + offset + currentDirection * radius;
 
 		UpdateRotation();
 	}
 
+	public void SetParent(GameObject parent)
+	{
+		_parent = parent.transform;	
+	}
+
 	private void UpdateRotation()
 	{
-		Vector3 directionToParent = (parent.position - transform.position).normalized;
-		Quaternion baseRotation = Quaternion.LookRotation(directionToParent, axis.normalized);
+		Vector3 directionToParent = (_parent.position - transform.position).normalized;
+		Quaternion baseRotation = Quaternion.LookRotation(directionToParent, _axis.normalized);
 		Quaternion adjustment = Quaternion.FromToRotation(Vector3.forward, lookDirection);
 		transform.rotation = baseRotation * adjustment;
 	}
