@@ -1,26 +1,53 @@
-﻿using UnityEngine;
-using System.Collections;
+﻿using System.Collections;
+using UnityEngine;
 
-public class Spawner : MonoBehaviour {
-	public float m_interval = 3;
-	public GameObject m_moveTarget;
-	public FlyingShield m_flyingShieldPrefab;
+public class Spawner : MonoBehaviour
+{
+    public float m_interval = 3f;
+    public GameObject m_moveTarget;
+    public FlyingShield m_flyingShieldPrefab;
+    public MonsterMovementSettings m_movementSettings; // ScriptableObject с настройками
 
-	private float m_lastSpawn = -1;
+    private MonsterMovementFactory _factory;
+    private MovementModeService _modeService;
 
-	void Update () {
-		if (Time.time > m_lastSpawn + m_interval) {
-			var newMonster = GameObject.CreatePrimitive (PrimitiveType.Capsule);
-			var r = newMonster.AddComponent<Rigidbody> ();
-			r.useGravity = false;
-			newMonster.transform.position = transform.position;
-			var monsterBeh = newMonster.AddComponent<Monster> ();
-			monsterBeh.m_moveTarget = m_moveTarget;
+    // Инициализация спавнера
+    public void Init(MovementModeService modeService, GameObject target, MonsterMovementSettings settings)
+    {
+        _modeService = modeService;
+        m_moveTarget = target;
+        m_movementSettings = settings;
+        _factory = new MonsterMovementFactory(m_moveTarget, m_movementSettings, _modeService); // передаём modeService
+        StartCoroutine(SpawnLoop());
+    }
 
-			if (m_flyingShieldPrefab != null)
-				Instantiate(m_flyingShieldPrefab, newMonster.transform);
+    // Цикл спавна
+    private IEnumerator SpawnLoop()
+    {
+        while (true)
+        {
+            SpawnMonster();
+            yield return new WaitForSeconds(m_interval);
+        }
+    }
 
-			m_lastSpawn = Time.time;
-		}
-	}
+    // Создаём одного монстра
+    private void SpawnMonster()
+    {
+        var newMonster = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+        var rb = newMonster.AddComponent<Rigidbody>();
+        rb.useGravity = false;
+        newMonster.transform.position = transform.position;
+
+        var monsterBeh = newMonster.AddComponent<Monster>();
+        monsterBeh.m_moveTarget = m_moveTarget;
+
+        // Получаем движение через фабрику (с учётом текущего режима)
+        var movement = _factory.CreateMovement();
+        monsterBeh.SetMovement(movement);
+
+        // Добавляем щит (если есть)
+        if (m_flyingShieldPrefab != null)
+            Instantiate(m_flyingShieldPrefab, newMonster.transform);
+    }
 }

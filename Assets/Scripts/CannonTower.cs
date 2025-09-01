@@ -3,6 +3,8 @@ using System.Collections.Generic;
 
 public class CannonTower : MonoBehaviour
 {
+    [SerializeField] private ShootingModeFactory _shootingModeFactory;
+
     [SerializeField] private float m_shootInterval = 0.5f;
     [SerializeField] private float m_range = 4f;
     [SerializeField] private float m_rotationSpeed = 90f;
@@ -15,8 +17,8 @@ public class CannonTower : MonoBehaviour
 
     private void Awake()
     {
-        ShootingModeFactory factory = FindObjectOfType<ShootingModeFactory>();
-        m_modes = factory.GetAllModes();
+        m_modes = _shootingModeFactory.GetAllModes();
+
         if (m_modes.Count > 0)
             m_currentShootingMode = m_modes[m_currentModeIndex];
     }
