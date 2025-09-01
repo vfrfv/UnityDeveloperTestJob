@@ -50,15 +50,12 @@ public class CannonTower : MonoBehaviour
     {
         if (Input.GetKeyDown(KeyCode.Space))
         {
-            Debug.Log("Пробел");
-
             if (m_modes != null && m_modes.Count > 0)
             {
                 m_currentModeIndex = (m_currentModeIndex + 1) % m_modes.Count;
                 m_currentShootingMode = m_modes[m_currentModeIndex];
 
             }
-
         }
     }
 

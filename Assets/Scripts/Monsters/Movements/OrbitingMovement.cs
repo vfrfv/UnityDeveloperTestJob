@@ -18,10 +18,11 @@ public class OrbitingMovement : IMonsterMovement
     public Vector3 GetVelocity(Transform transform)
     {
         if (_target == null) return Vector3.zero;
-
-        Vector3 orbitPosition = _target.position + new Vector3(Mathf.Cos(_angle), 0, Mathf.Sin(_angle)) * _radius;
-        Vector3 direction = (orbitPosition - transform.position).normalized;
-        return direction * _speed;
+        // производная позиции по времени
+        float anglePerSecond = _speed / _radius;
+        float dx = -Mathf.Sin(_angle) * _radius * anglePerSecond;
+        float dz = Mathf.Cos(_angle) * _radius * anglePerSecond;
+        return new Vector3(dx, 0, dz);
     }
 
     public void Move(Transform transform, float deltaTime)
