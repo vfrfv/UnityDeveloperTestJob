@@ -12,16 +12,15 @@ public class InputService : MonoBehaviour
     void Update()
     {
         if (Input.GetKeyDown(KeyCode.A))
-        {
             _modeService.SetMode(MovementMode.ConstantSpeed);
-        }
+
         else if (Input.GetKeyDown(KeyCode.S))
-        {
             _modeService.SetMode(MovementMode.Accelerating);
-        }
-        if (Input.GetKeyDown(KeyCode.D))
-        {
+
+        else if (Input.GetKeyDown(KeyCode.D))
             _modeService.SetMode(MovementMode.Orbiting);
-        }
+
+        else if (Input.GetKeyDown(KeyCode.F))
+            _modeService.SetMode(MovementMode.Waypoints);
     }
 }

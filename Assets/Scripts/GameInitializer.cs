@@ -5,18 +5,28 @@ public class GameInitializer : MonoBehaviour
     [SerializeField] private InputService _inputService;
     [SerializeField] private Spawner _spawnerPrefab;
     [SerializeField] private GameObject _moveTarget;
-    [SerializeField] private GameObject _сenterOrbitingMovement;
-
+    [SerializeField] private GameObject _centerOrbitingMovement;
 
     [SerializeField] private MonsterMovementSettings _movementSettings;
+
+    [Header("Точки для Waypoints движения")]
+    [SerializeField] private Transform[] _waypointsPositions;
 
     void Start()
     {
         MovementModeService modeService = new MovementModeService();
-        MonsterMovementFactory factory = new MonsterMovementFactory(_moveTarget, _movementSettings,modeService, _сenterOrbitingMovement);
+
+        // Передаем массив Transform в фабрику через настройки
+        MonsterMovementFactory factory = new MonsterMovementFactory(
+            _moveTarget,
+            _movementSettings,
+            modeService,
+            _centerOrbitingMovement,
+            _waypointsPositions // новые точки
+        );
 
         Spawner spawner = Instantiate(_spawnerPrefab, transform.position, Quaternion.identity);
-        spawner.Init(modeService, _moveTarget, _movementSettings, _сenterOrbitingMovement);
+        spawner.Init(modeService, _moveTarget, _movementSettings, _centerOrbitingMovement, _waypointsPositions);
 
         _inputService.Init(modeService);
     }

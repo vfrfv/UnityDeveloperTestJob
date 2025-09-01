@@ -3,4 +3,5 @@
     ConstantSpeed,
     Accelerating,
     Orbiting,
+    Waypoints,
 }

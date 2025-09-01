@@ -1,19 +1,20 @@
-using System.Collections;
 using UnityEngine;
 
 public class MonsterMovementFactory
 {
     private GameObject _moveTarget;
-    private GameObject _ñenterOrbitingMovement;
+    private GameObject _centerOrbitingMovement;
     private MonsterMovementSettings _settings;
     private MovementModeService _modeService;
+    private Transform[] _waypointsPositions; // íîâûå òî÷êè
 
-    public MonsterMovementFactory(GameObject moveTarget, MonsterMovementSettings settings, MovementModeService modeService, GameObject tower)
+    public MonsterMovementFactory(GameObject moveTarget, MonsterMovementSettings settings, MovementModeService modeService, GameObject centerOrbitingMovement, Transform[] waypointsPositions)
     {
         _moveTarget = moveTarget;
         _settings = settings;
         _modeService = modeService;
-        _ñenterOrbitingMovement = tower;
+        _centerOrbitingMovement = centerOrbitingMovement;
+        _waypointsPositions = waypointsPositions;
     }
 
     public IMonsterMovement CreateMovement()
@@ -27,7 +28,10 @@ public class MonsterMovementFactory
                 return new MoveToTargetWithAcceleration(_moveTarget.transform, _settings.defaultSpeed, _settings.acceleration, _settings.reachDistance);
 
             case MovementMode.Orbiting:
-                return new OrbitingMovement(_ñenterOrbitingMovement.transform, _settings.orbitRadius, _settings.orbitSpeed);
+                return new OrbitingMovement(_centerOrbitingMovement.transform, _settings.orbitRadius, _settings.orbitSpeed);
+
+            case MovementMode.Waypoints:
+                return new WaypointsMovement(_waypointsPositions, _settings.waypointsSpeed);
 
             default:
                 return new MoveToTarget(_moveTarget.transform, _settings.defaultSpeed, _settings.reachDistance);

@@ -14,4 +14,7 @@ public class MonsterMovementSettings : ScriptableObject
     [Header("Орбитальное движение")]
     public float orbitRadius = 3f;   
     public float orbitSpeed = 2f;
+
+    [Header("Движение по точкам")]
+    public float waypointsSpeed = 3f;
 }

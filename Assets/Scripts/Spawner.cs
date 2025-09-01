@@ -12,12 +12,12 @@ public class Spawner : MonoBehaviour
     private MovementModeService _modeService;
 
     // Инициализация спавнера
-    public void Init(MovementModeService modeService, GameObject target, MonsterMovementSettings settings, GameObject tower)
+    public void Init(MovementModeService modeService, GameObject target, MonsterMovementSettings settings, GameObject tower,Transform[] _waypointsPositions)
     {
         _modeService = modeService;
         m_moveTarget = target;
         m_movementSettings = settings;
-        _factory = new MonsterMovementFactory(m_moveTarget, m_movementSettings, _modeService, tower); // передаём modeService
+        _factory = new MonsterMovementFactory(m_moveTarget, m_movementSettings, _modeService, tower, _waypointsPositions); // передаём modeService
         StartCoroutine(SpawnLoop());
     }
 
