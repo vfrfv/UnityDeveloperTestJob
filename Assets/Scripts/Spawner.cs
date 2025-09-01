@@ -12,13 +12,14 @@ public class Spawner : MonoBehaviour
     private MonsterMovementFactory _factory;
     private MovementModeService _modeService;
 
-    public void Init(MovementModeService modeService, GameObject target, MonsterMovementSettings settings, GameObject tower,Transform[] _waypointsPositions, Monster monster)
+    public void Init(MovementModeService modeService, GameObject target, MonsterMovementSettings settings, MonsterMovementFactory factory, Monster monster)
     {
         _monstrPrefab = monster;
         _modeService = modeService;
         m_moveTarget = target;
         m_movementSettings = settings;
-        _factory = new MonsterMovementFactory(m_moveTarget, m_movementSettings, _modeService, tower, _waypointsPositions); 
+        _factory = factory;
+
         StartCoroutine(SpawnLoop());
     }
 

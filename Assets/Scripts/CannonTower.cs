@@ -25,8 +25,6 @@ public class CannonTower : MonoBehaviour
 
     void Update()
     {
-        HandleModeSwitch();
-
         Monster target = FindClosestMonster();
         if (target == null || m_currentShootingMode == null) return;
 
@@ -46,16 +44,12 @@ public class CannonTower : MonoBehaviour
         }
     }
 
-    private void HandleModeSwitch()
+    public void HandleModeSwitch()
     {
-        if (Input.GetKeyDown(KeyCode.Space))
+        if (m_modes != null && m_modes.Count > 0)
         {
-            if (m_modes != null && m_modes.Count > 0)
-            {
-                m_currentModeIndex = (m_currentModeIndex + 1) % m_modes.Count;
-                m_currentShootingMode = m_modes[m_currentModeIndex];
-
-            }
+            m_currentModeIndex = (m_currentModeIndex + 1) % m_modes.Count;
+            m_currentShootingMode = m_modes[m_currentModeIndex];
         }
     }
 

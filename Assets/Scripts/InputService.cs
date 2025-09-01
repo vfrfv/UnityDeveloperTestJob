@@ -2,6 +2,8 @@ using UnityEngine;
 
 public class InputService : MonoBehaviour
 {
+    [SerializeField] private CannonTower _cannonTower;
+
     private MovementModeService _modeService;
 
     public void Init(MovementModeService modeService)
@@ -10,6 +12,18 @@ public class InputService : MonoBehaviour
     }
 
     void Update()
+    {
+        ChangeTypeMovement();
+        ChangeTypeShooting();
+    }
+
+    private void ChangeTypeShooting()
+    {
+          if (Input.GetKeyDown(KeyCode.Space))
+            _cannonTower.HandleModeSwitch();
+    }
+
+    private void ChangeTypeMovement()
     {
         if (Input.GetKeyDown(KeyCode.A))
             _modeService.SetMode(MovementMode.ConstantSpeed);

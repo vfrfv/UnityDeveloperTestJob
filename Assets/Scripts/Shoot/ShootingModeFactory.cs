@@ -3,8 +3,8 @@ using UnityEngine;
 
 public class ShootingModeFactory : MonoBehaviour
 {
-    [SerializeField] private GameObject predictiveProjectilePrefab;
-    [SerializeField] private GameObject trajectoryProjectilePrefab;
+    [SerializeField] private GameObject _predictiveProjectilePrefab;
+    [SerializeField] private GameObject _trajectoryProjectilePrefab;
 
     private List<IShootingMode> _modes;
 
@@ -15,10 +15,10 @@ public class ShootingModeFactory : MonoBehaviour
         _modes = new List<IShootingMode>();
 
         var predictive = new PredictiveShot();
-        predictive.SetProjectilePrefab(predictiveProjectilePrefab);
+        predictive.SetProjectilePrefab(_predictiveProjectilePrefab);
 
         var trajectory = new TrajectoryShooting();
-        trajectory.SetProjectilePrefab(trajectoryProjectilePrefab);
+        trajectory.SetProjectilePrefab(_trajectoryProjectilePrefab);
 
         _modes.Add(predictive);
         _modes.Add(trajectory);
