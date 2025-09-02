@@ -50,6 +50,7 @@ public class Spawner : MonoBehaviour
         {
             FlyingShield shield = Instantiate(_flyingShield, newMonster.transform);
             shield.SetParent(newMonster.gameObject);
+            newMonster.SetFlyingShield(shield);
         }
     }
 }

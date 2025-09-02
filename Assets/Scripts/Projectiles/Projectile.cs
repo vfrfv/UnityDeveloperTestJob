@@ -3,6 +3,9 @@ using UnityEngine;
 public abstract class Projectile : MonoBehaviour
 {
     [SerializeField] private int m_damage;
+    [SerializeField] private SphereCollider _sphereCollider;
+
+    public SphereCollider SphereCollider => _sphereCollider;
 
     protected virtual void OnTriggerEnter(Collider other)
     {

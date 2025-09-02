@@ -4,6 +4,7 @@ using UnityEngine;
 
 public class FlyingShield : MonoBehaviour
 {
+	public BoxCollider boxCollider;
 	public float angularSpeed = 250f;
 	public float radius = 1.25f;
 	public Vector3 localAxis = Vector3.up;

@@ -8,6 +8,7 @@ public class Monster : MonoBehaviour
     const float m_reachDistance = 0.3f;
     private IMonsterMovement _movement;
     public int m_hp;
+    private FlyingShield _flyingShield;
 
     void Start()
     {
@@ -17,6 +18,11 @@ public class Monster : MonoBehaviour
     public void SetMovement(IMonsterMovement movement)
     {
         _movement = movement;
+    }
+
+    public void SetFlyingShield(FlyingShield flyingShield)
+    {
+        _flyingShield = flyingShield;
     }
 
     public Vector3 GetVelocity()
