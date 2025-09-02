@@ -53,7 +53,51 @@ public class FlyingShield : MonoBehaviour
 		UpdateRotation();
 	}
 
-	private void Update()
+    // Предсказываем поворот щита через t секунд
+    public Quaternion PredictRotation(float t)
+    {
+        if (_parent == null) return transform.rotation;
+
+        Vector3 axis = _parent.TransformDirection(localAxis);
+        float futureAngle = _angle + angularSpeed * t;
+
+        Quaternion rotation = Quaternion.AngleAxis(futureAngle, axis);
+        Vector3 futureDirection = rotation * _initialDirection;
+        Vector3 futurePosition = _parent.position + offset + futureDirection * radius;
+
+        // Считаем поворот как в UpdateRotation()
+        Vector3 directionToParent = (_parent.position - futurePosition).normalized;
+        Quaternion baseRotation = Quaternion.LookRotation(directionToParent, axis.normalized);
+        Quaternion adjustment = Quaternion.FromToRotation(Vector3.forward, lookDirection);
+        return baseRotation * adjustment;
+    }
+
+    public Vector3 PredictPosition(float t)
+    {
+        if (_parent == null) return transform.position;
+
+        Vector3 axis = _parent.TransformDirection(localAxis);
+        float futureAngle = _angle + angularSpeed * t;
+        Quaternion rotation = Quaternion.AngleAxis(futureAngle, axis);
+        Vector3 futureDirection = rotation * _initialDirection;
+        return _parent.position + offset + futureDirection * radius;
+	}
+
+	// Проверка, будет ли щит смотреть на башню через t секунд
+	public bool WillLookAtTarget(Vector3 towerPosition, float t, float angleThreshold = 5f, float extraAngle = 15f)
+	{
+		Quaternion predictedRotation = PredictRotation(t);
+		Vector3 shieldForward = predictedRotation * Vector3.forward;
+
+		Vector3 dirToTower = (towerPosition - PredictPosition(t)).normalized;
+
+		float angle = Vector3.Angle(shieldForward, dirToTower);
+
+		// щит "ловит" не только точно по forward, но и в диапазоне extraAngle
+		return angle <= (angleThreshold + extraAngle);
+	}
+
+    private void Update()
 	{
 		_angle += angularSpeed * Time.deltaTime;
 		if (_angle >= 360f)
@@ -68,7 +112,20 @@ public class FlyingShield : MonoBehaviour
 		UpdateRotation();
 	}
 
-	public void SetParent(GameObject parent)
+    public Vector3 GetPredictedPosition(float time)
+    {
+        if (_parent == null) return transform.position;
+
+        float futureAngle = _angle + angularSpeed * time;
+        if (futureAngle >= 360f) futureAngle -= 360f;
+
+        Quaternion rotation = Quaternion.AngleAxis(futureAngle, _axis);
+        Vector3 futureDirection = rotation * _initialDirection;
+
+        return _parent.position + offset + futureDirection * radius;
+    }
+
+    public void SetParent(GameObject parent)
 	{
 		_parent = parent.transform;	
 	}

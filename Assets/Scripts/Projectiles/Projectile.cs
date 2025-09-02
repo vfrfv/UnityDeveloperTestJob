@@ -9,19 +9,18 @@ public abstract class Projectile : MonoBehaviour
 
     protected virtual void OnTriggerEnter(Collider other)
     {
-        if(other.gameObject.GetComponent<FlyingShield>() != null)
+        if (other.gameObject.GetComponent<FlyingShield>() != null)
             Destroy(gameObject);
 
         if (other.gameObject.TryGetComponent<Monster>(out Monster monster))
         {
             monster.m_hp -= m_damage;
+            Destroy(gameObject);
 
             if (monster.m_hp <= 0)
             {
                 Destroy(monster.gameObject);
             }
         }
-
-        Destroy(gameObject);
     }
 }
