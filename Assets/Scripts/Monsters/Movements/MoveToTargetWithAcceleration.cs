@@ -25,8 +25,6 @@ public class MoveToTargetWithAcceleration : IMonsterMovement
 
     public void Move(Transform transform, float deltaTime)
     {
-        Debug.Log("Ускарение");
-
         if (_target == null) return;
 
         if (Vector3.Distance(transform.position, _target.position) <= _reachDistance)

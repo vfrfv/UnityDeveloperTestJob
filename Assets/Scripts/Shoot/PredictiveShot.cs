@@ -4,60 +4,71 @@ public class PredictiveShot : IShootingMode
 {
     private GameObject _projectilePrefab;
     public GameObject ProjectilePrefab => _projectilePrefab;
+
     public void SetProjectilePrefab(GameObject prefab) => _projectilePrefab = prefab;
 
     public void Shoot(Transform shootPoint, Monster target)
     {
-        if (_projectilePrefab == null || target == null) return;
-
-        Vector3 interceptPoint;
-        float time;
-
-        if (!TryGetAimPoint(shootPoint, target, out interceptPoint, out time))
-            interceptPoint = target.transform.position;
-
-        if (!IsPathClearOfShield(shootPoint, target, interceptPoint, time))
+        if (_projectilePrefab == null || target == null)
             return;
 
-        GameObject proj = Object.Instantiate(_projectilePrefab, shootPoint.position, Quaternion.identity);
-        proj.transform.forward = (interceptPoint - shootPoint.position).normalized;
+        if (!TryGetAimPoint(shootPoint, target, out Vector3 interceptPoint, out float travelTime))
+            interceptPoint = target.transform.position;
+
+        CannonProjectile projectileComponent = _projectilePrefab.GetComponent<CannonProjectile>();
+        if (projectileComponent == null)
+            return;
+
+        if (ShootingUtils.IsShieldBlocking(
+            shootPoint,
+            target._flyingShield,
+            interceptPoint,
+            projectileComponent.SphereCollider.radius,
+            travelTime))
+            return;
+
+        GameObject projectileInstance = Object.Instantiate(_projectilePrefab, shootPoint.position, Quaternion.identity);
+        projectileInstance.transform.forward = (interceptPoint - shootPoint.position).normalized;
     }
 
-    // Реализация интерфейса
     public bool TryGetAimPoint(Transform shootPoint, Monster target, out Vector3 aimPoint)
     {
         return TryGetAimPoint(shootPoint, target, out aimPoint, out float _);
     }
 
-    public bool TryGetAimPoint(Transform shootPoint, Monster target, out Vector3 aimPoint, out float time)
+    public bool TryGetAimPoint(Transform shootPoint, Monster target, out Vector3 aimPoint, out float travelTime)
     {
         aimPoint = target.transform.position;
-        time = 0f;
+        travelTime = 0f;
 
         if (_projectilePrefab == null || target == null)
             return false;
 
-        Vector3 pt = target.transform.position;
-        Vector3 vt = target.GetVelocity();
-        float s = _projectilePrefab.GetComponent<CannonProjectile>().m_speed;
+        Vector3 targetPosition = target.transform.position;
+        Vector3 targetVelocity = target.GetVelocity();
+        float projectileSpeed = _projectilePrefab.GetComponent<CannonProjectile>().m_speed;
+        Vector3 displacementToTarget = targetPosition - shootPoint.position;
 
-        Vector3 dp = pt - shootPoint.position;
-        float a = Vector3.Dot(vt, vt) - s * s;
-        float b = 2 * Vector3.Dot(dp, vt);
-        float c = Vector3.Dot(dp, dp);
+        float a = Vector3.Dot(targetVelocity, targetVelocity) - projectileSpeed * projectileSpeed;
+        float b = 2 * Vector3.Dot(displacementToTarget, targetVelocity);
+        float c = Vector3.Dot(displacementToTarget, displacementToTarget);
 
-        float disc = b * b - 4 * a * c;
-        if (disc < 0) return false;
+        float discriminant = b * b - 4 * a * c;
+        if (discriminant < 0)
+            return false;
 
-        float sqrtDisc = Mathf.Sqrt(disc);
-        float t1 = (-b + sqrtDisc) / (2 * a);
-        float t2 = (-b - sqrtDisc) / (2 * a);
-        time = Mathf.Min(t1, t2);
+        float sqrtDiscriminant = Mathf.Sqrt(discriminant);
+        float timeOption1 = (-b + sqrtDiscriminant) / (2 * a);
+        float timeOption2 = (-b - sqrtDiscriminant) / (2 * a);
 
-        if (time < 0) time = Mathf.Max(t1, t2);
-        if (time < 0) return false;
+        travelTime = Mathf.Min(timeOption1, timeOption2);
+        if (travelTime < 0)
+            travelTime = Mathf.Max(timeOption1, timeOption2);
 
-        aimPoint = pt + vt * time;
+        if (travelTime < 0)
+            return false;
+
+        aimPoint = targetPosition + targetVelocity * travelTime;
         return true;
     }
 
@@ -71,47 +82,8 @@ public class PredictiveShot : IShootingMode
 
     public bool IsReadyToShoot(Transform shootPoint, Monster target, Quaternion currentRotation, float angleThreshold)
     {
-        Vector3 dir = GetAimDirection(shootPoint, target);
-        float angle = Quaternion.Angle(currentRotation, Quaternion.LookRotation(dir));
-        return angle < angleThreshold;
-    }
-
-    // Проверка щита
-    public bool IsPathClearOfShield(Transform shootPoint, Monster target, Vector3 aimPoint, float tHit)
-    {
-        if (_projectilePrefab == null || target == null) return false;
-
-        CannonProjectile projectile = _projectilePrefab.GetComponent<CannonProjectile>();
-        if (projectile == null) return false;
-
-        // вот тут мы берём щит прямо у монстра
-        FlyingShield shield = target._flyingShield;
-        if (shield != null)
-        {
-            // предсказываем позицию щита в момент столкновения
-            Vector3 predictedShieldPos = shield.GetPredictedPosition(tHit);
-
-            // радиусы = "ширина щита" + "радиус снаряда"
-            float combinedRadius = shield.boxCollider.bounds.extents.magnitude + projectile.SphereCollider.radius;
-
-            // ближайшая точка на траектории пули к центру щита
-            Vector3 closestPoint = ClosestPointOnLine(shootPoint.position, aimPoint, predictedShieldPos);
-            float distToShield = Vector3.Distance(predictedShieldPos, closestPoint);
-
-            if (distToShield < combinedRadius)
-                return false; // столкновение — не стреляем
-        }
-
-        return true;
-    }
-
-    private Vector3 ClosestPointOnLine(Vector3 lineStart, Vector3 lineEnd, Vector3 point)
-    {
-        Vector3 lineDir = lineEnd - lineStart;
-        float lineLength = lineDir.magnitude;
-        lineDir.Normalize();
-        float projected = Vector3.Dot(point - lineStart, lineDir);
-        projected = Mathf.Clamp(projected, 0f, lineLength);
-        return lineStart + lineDir * projected;
+        Vector3 aimDirection = GetAimDirection(shootPoint, target);
+        float angleDifference = Quaternion.Angle(currentRotation, Quaternion.LookRotation(aimDirection));
+        return angleDifference < angleThreshold;
     }
 }

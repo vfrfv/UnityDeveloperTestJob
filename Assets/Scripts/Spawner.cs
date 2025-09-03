@@ -45,7 +45,6 @@ public class Spawner : MonoBehaviour
 
         _spawnCount++;
 
-        // Спавним щит через один раз
         if (_flyingShield != null && _spawnCount % 2 == 0)
         {
             FlyingShield shield = Instantiate(_flyingShield, newMonster.transform);

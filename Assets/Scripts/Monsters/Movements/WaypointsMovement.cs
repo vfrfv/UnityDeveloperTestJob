@@ -29,16 +29,13 @@ public class WaypointsMovement : IMonsterMovement
 
         if (direction.magnitude <= distanceThisFrame)
         {
-            // Двигаемся точно до точки
             transform.position = targetPos;
             _currentIndex = (_currentIndex + 1) % _waypoints.Length;
 
-            // После смены точки скорость в этом кадре = ноль
             _currentVelocity = Vector3.zero;
         }
         else
         {
-            // Плавное движение к цели
             _currentVelocity = direction.normalized * _speed;
             transform.position += _currentVelocity * deltaTime;
         }

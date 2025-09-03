@@ -6,7 +6,7 @@ public class MonsterMovementFactory
     private GameObject _centerOrbitingMovement;
     private MonsterMovementSettings _settings;
     private MovementModeService _modeService;
-    private Transform[] _waypointsPositions; // новые точки
+    private Transform[] _waypointsPositions;
 
     public MonsterMovementFactory(GameObject moveTarget, MonsterMovementSettings settings, MovementModeService modeService, GameObject centerOrbitingMovement, Transform[] waypointsPositions)
     {

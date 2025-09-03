@@ -3,14 +3,13 @@ using UnityEngine;
 public class TrajectoryShooting : IShootingMode
 {
     private GameObject _projectilePrefab;
-
     private ForceMode _forceMode = ForceMode.VelocityChange;
-    private int _iterations = 10;
-    private float _maxTime = 3f;
+    private int _iterationCount = 10;
+    private float _maxFlightTime = 3f;
     private float _arcHeight = 10f;
-    private float _shieldTolerance = 0.7f; // вычисляется автоматически
-    private Monster _target;
-    private float _shieldSafetyFactor = 1.4f; // коэффициент запаса для погрешности
+    private float _shieldTolerance = 0.7f;
+    private Monster _currentTarget;
+    private float _shieldSafetyMultiplier = 1.4f;
 
     public void SetProjectilePrefab(GameObject prefab) => _projectilePrefab = prefab;
     public GameObject ProjectilePrefab => _projectilePrefab;
@@ -19,82 +18,77 @@ public class TrajectoryShooting : IShootingMode
     {
         if (_projectilePrefab == null || target == null) return;
 
-        _target = target;
-        UpdateShieldTolerance(); // вычисляем погрешность перед стрельбой
+        _currentTarget = target;
+        UpdateShieldTolerance();
 
         if (!TryGetAimPointAdvanced(shootPoint, target, out Vector3 aimPoint, out Vector3 initialVelocity, out _))
             return;
 
-        Projectile projectile = _projectilePrefab.GetComponent<Projectile>();
-        float projRadius = projectile != null ? GetSphereColliderWorldRadius(projectile.SphereCollider) : 0.05f;
+        Projectile projectileComponent = _projectilePrefab.GetComponent<Projectile>();
+        float projectileRadius = projectileComponent != null ? GetSphereColliderWorldRadius(projectileComponent.SphereCollider) : 0.05f;
 
-        if (IsShieldBlocking(shootPoint, target, aimPoint, initialVelocity, projRadius))
+        if (IsShieldBlocking(shootPoint, target, aimPoint, initialVelocity, projectileRadius))
             return;
 
-        GameObject proj = Object.Instantiate(_projectilePrefab, shootPoint.position, Quaternion.identity);
-        Rigidbody rb = proj.GetComponent<Rigidbody>();
-        if (rb == null) rb = proj.AddComponent<Rigidbody>();
+        GameObject projectileInstance = Object.Instantiate(_projectilePrefab, shootPoint.position, Quaternion.identity);
+        Rigidbody rigidbody = projectileInstance.GetComponent<Rigidbody>();
+        if (rigidbody == null) rigidbody = projectileInstance.AddComponent<Rigidbody>();
 
-        rb.velocity = Vector3.zero;
-        rb.angularVelocity = Vector3.zero;
-        rb.useGravity = true;
-        rb.AddForce(initialVelocity, _forceMode);
+        rigidbody.velocity = Vector3.zero;
+        rigidbody.angularVelocity = Vector3.zero;
+        rigidbody.useGravity = true;
+        rigidbody.AddForce(initialVelocity, _forceMode);
     }
 
     private void UpdateShieldTolerance()
     {
-        if (_projectilePrefab == null || _target == null) return;
+        if (_projectilePrefab == null || _currentTarget == null) return;
 
-        Projectile projectile = _projectilePrefab.GetComponent<Projectile>();
-        float projRadius = projectile != null ? GetSphereColliderWorldRadius(projectile.SphereCollider) : 0.05f;
+        Projectile projectileComponent = _projectilePrefab.GetComponent<Projectile>();
+        float projectileRadius = projectileComponent != null ? GetSphereColliderWorldRadius(projectileComponent.SphereCollider) : 0.05f;
 
-        float shieldRadius = 0f;
-        if (_target._flyingShield != null)
-            shieldRadius = _target._flyingShield.radius;
-
-        // Автоматическая погрешность с коэффициентом безопасности
-        _shieldTolerance = (shieldRadius + projRadius) * _shieldSafetyFactor;
+        float shieldRadius = _currentTarget._flyingShield != null ? _currentTarget._flyingShield.radius : 0f;
+        _shieldTolerance = (shieldRadius + projectileRadius) * _shieldSafetyMultiplier;
     }
 
-    private bool IsShieldBlocking(Transform shootPoint, Monster target, Vector3 predictedPos, Vector3 initialVelocity, float projRadius)
+    private bool IsShieldBlocking(Transform shootPoint, Monster target, Vector3 predictedPosition, Vector3 initialVelocity, float projectileRadius)
     {
         FlyingShield shield = target._flyingShield;
         if (shield == null) return false;
 
-        float tFlight = (predictedPos - shootPoint.position).magnitude / initialVelocity.magnitude;
-        Vector3 shieldFuturePos = GetShieldFuturePosition(shield, predictedPos, tFlight);
+        float flightTime = (predictedPosition - shootPoint.position).magnitude / initialVelocity.magnitude;
+        Vector3 futureShieldPosition = GetShieldFuturePosition(shield, predictedPosition, flightTime);
 
-        // Визуализация фиолетового крестика
-        float size = 0.3f;
-        Debug.DrawLine(shieldFuturePos + Vector3.up * size, shieldFuturePos - Vector3.up * size, Color.magenta, 0.5f);
-        Debug.DrawLine(shieldFuturePos + Vector3.right * size, shieldFuturePos - Vector3.right * size, Color.magenta, 0.5f);
-        Debug.DrawLine(shieldFuturePos + Vector3.forward * size, shieldFuturePos - Vector3.forward * size, Color.magenta, 0.5f);
+        float debugLineSize = 0.3f;
+        Debug.DrawLine(futureShieldPosition + Vector3.up * debugLineSize, futureShieldPosition - Vector3.up * debugLineSize, Color.magenta, 0.5f);
+        Debug.DrawLine(futureShieldPosition + Vector3.right * debugLineSize, futureShieldPosition - Vector3.right * debugLineSize, Color.magenta, 0.5f);
+        Debug.DrawLine(futureShieldPosition + Vector3.forward * debugLineSize, futureShieldPosition - Vector3.forward * debugLineSize, Color.magenta, 0.5f);
 
-        Vector3 lineDir = (predictedPos - shootPoint.position).normalized;
-        float lineLength = (predictedPos - shootPoint.position).magnitude;
-        float projected = Vector3.Dot(shieldFuturePos - shootPoint.position, lineDir);
-        Vector3 closestPoint = shootPoint.position + lineDir * Mathf.Clamp(projected, 0f, lineLength);
-        float dist = Vector3.Distance(closestPoint, shieldFuturePos);
+        Vector3 shotDirection = (predictedPosition - shootPoint.position).normalized;
+        float shotDistance = (predictedPosition - shootPoint.position).magnitude;
+        float projectedDistance = Vector3.Dot(futureShieldPosition - shootPoint.position, shotDirection);
+        Vector3 closestPointOnLine = shootPoint.position + shotDirection * Mathf.Clamp(projectedDistance, 0f, shotDistance);
+        float distanceToShield = Vector3.Distance(closestPointOnLine, futureShieldPosition);
 
-        return dist < _shieldTolerance;
+        return distanceToShield < _shieldTolerance;
     }
 
-    private Vector3 GetShieldFuturePosition(FlyingShield shield, Vector3 predictedPos, float flightTime)
+    private Vector3 GetShieldFuturePosition(FlyingShield shield, Vector3 predictedPosition, float flightTime)
     {
-        Vector3 axis = shield.localAxis.normalized;
-        Vector3 offset = shield.transform.position - shield.transform.parent.position; // текущее смещение щита относительно цели
-        float angle = shield.angularSpeed * flightTime;
-        Quaternion rotation = Quaternion.AngleAxis(angle, axis);
-        Vector3 rotatedOffset = rotation * offset;
-        return predictedPos + rotatedOffset + shield.offset;
+        Vector3 rotationAxis = shield.localAxis.normalized;
+        Vector3 offsetFromParent = shield.transform.position - shield.transform.parent.position;
+        float rotationAngle = shield.angularSpeed * flightTime;
+        Quaternion rotation = Quaternion.AngleAxis(rotationAngle, rotationAxis);
+        Vector3 rotatedOffset = rotation * offsetFromParent;
+        return predictedPosition + rotatedOffset + shield.offset;
     }
 
-    private float GetSphereColliderWorldRadius(SphereCollider sc)
+    private float GetSphereColliderWorldRadius(SphereCollider sphereCollider)
     {
-        if (sc == null) return 0f;
-        Vector3 lossy = sc.transform.lossyScale;
-        float maxScale = Mathf.Max(Mathf.Abs(lossy.x), Mathf.Abs(lossy.y), Mathf.Abs(lossy.z));
-        return sc.radius * maxScale;
+        if (sphereCollider == null) return 0f;
+        Vector3 worldScale = sphereCollider.transform.lossyScale;
+        float maxScale = Mathf.Max(Mathf.Abs(worldScale.x), Mathf.Abs(worldScale.y), Mathf.Abs(worldScale.z));
+        return sphereCollider.radius * maxScale;
     }
 
     public bool TryGetAimPoint(Transform shootPoint, Monster target, out Vector3 aimPoint)
@@ -111,9 +105,9 @@ public class TrajectoryShooting : IShootingMode
 
     public bool IsReadyToShoot(Transform shootPoint, Monster target, Quaternion currentRotation, float angleThreshold)
     {
-        Vector3 dir = GetAimDirection(shootPoint, target);
-        float angle = Quaternion.Angle(currentRotation, Quaternion.LookRotation(dir));
-        return angle < angleThreshold;
+        Vector3 aimDirection = GetAimDirection(shootPoint, target);
+        float angleDifference = Quaternion.Angle(currentRotation, Quaternion.LookRotation(aimDirection));
+        return angleDifference < angleThreshold;
     }
 
     public bool TryGetAimPointAdvanced(Transform shootPoint, Monster target, out Vector3 aimPoint, out Vector3 initialVelocity, out Vector3 aimDirection)
@@ -125,31 +119,30 @@ public class TrajectoryShooting : IShootingMode
         if (_projectilePrefab == null || target == null) return false;
 
         Vector3 targetVelocity = target.GetVelocity();
-        Vector3 predictedPos = target.transform.position;
+        Vector3 predictedPosition = target.transform.position;
+        float gravityMagnitude = Mathf.Abs(Physics.gravity.y);
+        float flightTime = Mathf.Clamp((predictedPosition - shootPoint.position).magnitude / 10f, 0.1f, _maxFlightTime);
 
-        float g = Mathf.Abs(Physics.gravity.y);
-        float t = Mathf.Clamp((predictedPos - shootPoint.position).magnitude / 10f, 0.1f, _maxTime);
-
-        for (int i = 0; i < _iterations; i++)
+        for (int i = 0; i < _iterationCount; i++)
         {
-            predictedPos = target.transform.position + targetVelocity * t;
-            Vector3 displacement = predictedPos - shootPoint.position;
+            predictedPosition = target.transform.position + targetVelocity * flightTime;
+            Vector3 displacement = predictedPosition - shootPoint.position;
 
-            float vy = Mathf.Sqrt(2f * g * _arcHeight);
-            float tUp = vy / g;
-            float yDiff = displacement.y - _arcHeight;
-            float tDown = yDiff >= 0f ? Mathf.Sqrt(2f * yDiff / g) : 0f;
-            t = tUp + tDown;
-            if (t <= 0.01f) t = 0.01f;
+            float verticalSpeed = Mathf.Sqrt(2f * gravityMagnitude * _arcHeight);
+            float timeUp = verticalSpeed / gravityMagnitude;
+            float verticalDifference = displacement.y - _arcHeight;
+            float timeDown = verticalDifference >= 0f ? Mathf.Sqrt(2f * verticalDifference / gravityMagnitude) : 0f;
+            flightTime = timeUp + timeDown;
+            if (flightTime <= 0.01f) flightTime = 0.01f;
         }
 
-        Vector3 horizontalDir = new Vector3(predictedPos.x - shootPoint.position.x, 0, predictedPos.z - shootPoint.position.z).normalized;
-        Vector3 velocityXZ = horizontalDir * new Vector3(predictedPos.x - shootPoint.position.x, 0, predictedPos.z - shootPoint.position.z).magnitude / t;
-        float vyFinal = (predictedPos.y - shootPoint.position.y + 0.5f * g * t * t) / t;
+        Vector3 horizontalDirection = new Vector3(predictedPosition.x - shootPoint.position.x, 0, predictedPosition.z - shootPoint.position.z).normalized;
+        Vector3 velocityXZ = horizontalDirection * new Vector3(predictedPosition.x - shootPoint.position.x, 0, predictedPosition.z - shootPoint.position.z).magnitude / flightTime;
+        float verticalVelocity = (predictedPosition.y - shootPoint.position.y + 0.5f * gravityMagnitude * flightTime * flightTime) / flightTime;
 
-        initialVelocity = velocityXZ + Vector3.up * vyFinal;
+        initialVelocity = velocityXZ + Vector3.up * verticalVelocity;
         aimDirection = initialVelocity.normalized;
-        aimPoint = predictedPos;
+        aimPoint = predictedPosition;
         return true;
     }
 }
