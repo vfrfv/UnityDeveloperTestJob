@@ -14,7 +14,7 @@ public class FlyingShield : MonoBehaviour
 
 	private Transform _parent;
 	private Vector3 _axis;
-	private Vector3 _initialDirection;
+	public Vector3 _initialDirection;
 	private float _angle = 0f;
 
 	private void Start()
